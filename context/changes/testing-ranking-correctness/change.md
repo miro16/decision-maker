@@ -1,4 +1,4 @@
-﻿---
+---
 change_id: testing-ranking-correctness
 title: Test the ranking, tie, partial-score and wheel-eligibility rules
 status: implementing

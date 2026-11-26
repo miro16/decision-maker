@@ -243,29 +243,29 @@ Not applicable. No data, schema or runtime behaviour changes.
 
 #### Automated
 
-- [x] 1.1 Tests run and pass: `npm test`
-- [x] 1.2 Lint passes with the new files present: `npm run lint`
-- [x] 1.3 Type check passes: `npx astro check`
-- [x] 1.4 Build still passes: `npm run build`
+- [x] 1.1 Tests run and pass: `npm test` — d1043a3
+- [x] 1.2 Lint passes with the new files present: `npm run lint` — d1043a3
+- [x] 1.3 Type check passes: `npx astro check` — d1043a3
+- [x] 1.4 Build still passes: `npm run build` — d1043a3
 
 #### Manual
 
-- [x] 1.5 `npm test` finishes in a few seconds and prints one passing test
-- [x] 1.6 The `package.json` diff adds only `vitest` and the `test` script
+- [x] 1.5 `npm test` finishes in a few seconds and prints one passing test — d1043a3
+- [x] 1.6 The `package.json` diff adds only `vitest` and the `test` script — d1043a3
 
 ### Phase 2: Ranking and tie tests (Risks #1, #2)
 
 #### Automated
 
-- [ ] 2.1 Ranking suite passes: `npm test`
-- [ ] 2.2 Deliberate break check: weakening the formula (for example treating a missing score as 1) makes at least one test fail, and the file is restored afterwards
-- [ ] 2.3 Lint passes: `npm run lint`
-- [ ] 2.4 Type check passes: `npx astro check`
+- [x] 2.1 Ranking suite passes: `npm test`
+- [x] 2.2 Deliberate break check: weakening the formula (for example treating a missing score as 1) makes at least one test fail, and the file is restored afterwards
+- [x] 2.3 Lint passes: `npm run lint`
+- [x] 2.4 Type check passes: `npx astro check`
 
 #### Manual
 
-- [ ] 2.5 Reading the test names, a person unfamiliar with the code can tell which user-visible behaviour each protects
-- [ ] 2.6 Every expected total in the file can be rechecked by hand from the fixture table
+- [x] 2.5 Reading the test names, a person unfamiliar with the code can tell which user-visible behaviour each protects
+- [x] 2.6 Every expected total in the file can be rechecked by hand from the fixture table
 
 ### Phase 3: Eligibility tests and docs (Risk #7, cookbook)
 
