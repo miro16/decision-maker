@@ -271,13 +271,13 @@ Not applicable. No data, schema or runtime behaviour changes.
 
 #### Automated
 
-- [x] 3.1 Full suite passes: `npm test`
-- [x] 3.2 Deliberate break check: changing the eligibility rule (for example accepting an incomplete first-place member) makes at least one test fail, and the file is restored afterwards
-- [x] 3.3 Lint passes: `npm run lint`
-- [x] 3.4 Type check passes: `npx astro check`
-- [x] 3.5 Build passes: `npm run build`
+- [x] 3.1 Full suite passes: `npm test` — 645842b
+- [x] 3.2 Deliberate break check: changing the eligibility rule (for example accepting an incomplete first-place member) makes at least one test fail, and the file is restored afterwards — 645842b
+- [x] 3.3 Lint passes: `npm run lint` — 645842b
+- [x] 3.4 Type check passes: `npx astro check` — 645842b
+- [x] 3.5 Build passes: `npm run build` — 645842b
 
 #### Manual
 
-- [x] 3.6 `AGENTS.md` Testing section names `npm test`, the file convention and the oracle rule
-- [x] 3.7 `test-plan.md` §6.1 and §6.2 name a real reference test path and the exact run command
+- [x] 3.6 `AGENTS.md` Testing section names `npm test`, the file convention and the oracle rule — 645842b
+- [x] 3.7 `test-plan.md` §6.1 and §6.2 name a real reference test path and the exact run command — 645842b

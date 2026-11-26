@@ -1,7 +1,7 @@
 ---
 change_id: testing-ranking-correctness
 title: Test the ranking, tie, partial-score and wheel-eligibility rules
-status: implementing
+status: implemented
 created: 2026-11-26
 updated: 2026-11-26
 archived_at: null

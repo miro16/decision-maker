@@ -79,7 +79,7 @@ orchestrator updates Status as artifacts appear on disk.
 
 | # | Phase name | Goal (one line) | Risks covered | Test types | Status | Change folder |
 |---|------------|-----------------|---------------|------------|--------|---------------|
-| 1 | Ranking correctness | Bootstrap the runner and prove score, order, tie and partial-score rules plus wheel eligibility against independent PRD oracles | #1, #2, #7 | unit | implementing | context/changes/testing-ranking-correctness/ |
+| 1 | Ranking correctness | Bootstrap the runner and prove score, order, tie and partial-score rules plus wheel eligibility against independent PRD oracles | #1, #2, #7 | unit | complete | context/changes/testing-ranking-correctness/ |
 | 2 | API boundary: ownership and validation | Prove cross-account isolation and server-side validation against real RLS | #3, #4 | integration (local Supabase) | not started | — |
 | 3 | Data lifecycle and dashboard failure | Prove cascade and migration safety and visible load errors | #5, #6 | integration + smoke extension | not started | — |
 | 4 | Quality-gates wiring | Run the unit and integration suites as required CI gates | cross-cutting | gates | not started | — |
