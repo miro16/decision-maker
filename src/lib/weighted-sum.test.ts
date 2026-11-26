@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankOptions, type RankedOption, type RankingScore } from "@/lib/weighted-sum";
+import { rankOptions, tieBreakCandidates, type RankedOption, type RankingScore } from "@/lib/weighted-sum";
 
 // Oracle: every expected number below is a hand calculation of weight x score (PRD US-01), not output of the code
 // under test. Criteria: Price weight 3, Space weight 2, Safety weight 5.
@@ -203,5 +203,63 @@ describe("rankOptions", () => {
 
       expect(JSON.stringify({ options, frozenCriteria, scores })).toBe(before);
     });
+  });
+});
+
+// Eligibility inputs are written by hand (rank and completeness set directly), so these expectations do not depend
+// on rankOptions. Rule from the PRD (US-03, FR-012): the wheel is offered only when two or more options share first
+// place and every one of them is fully scored.
+function ranked(optionId: string, rank: number, complete = true): RankedOption {
+  return complete
+    ? { optionId, total: 40, scored: 3, missing: 0, complete: true, rank }
+    : { optionId, total: 40, scored: 2, missing: 1, complete: false, rank };
+}
+
+describe("tieBreakCandidates", () => {
+  it("offers the wheel for two fully scored options sharing first place", () => {
+    expect(tieBreakCandidates([ranked("B", 1), ranked("D", 1), ranked("A", 3)]).sort()).toEqual(["B", "D"]);
+  });
+
+  it("offers every option of a three-way first place", () => {
+    expect(tieBreakCandidates([ranked("B", 1), ranked("D", 1), ranked("K", 1)]).sort()).toEqual(["B", "D", "K"]);
+  });
+
+  it("offers nothing when a single option leads", () => {
+    expect(tieBreakCandidates([ranked("B", 1), ranked("A", 2), ranked("C", 3)])).toEqual([]);
+  });
+
+  it("offers nothing when a first-place option is not fully scored", () => {
+    expect(tieBreakCandidates([ranked("G", 1), ranked("H", 1, false), ranked("C", 3)])).toEqual([]);
+  });
+
+  it("still offers the wheel when only an option below first place is incomplete", () => {
+    expect(tieBreakCandidates([ranked("B", 1), ranked("D", 1), ranked("H", 3, false)]).sort()).toEqual(["B", "D"]);
+  });
+
+  it("offers nothing for a tie below first place", () => {
+    expect(tieBreakCandidates([ranked("B", 1), ranked("A", 2), ranked("K", 2)])).toEqual([]);
+  });
+
+  it("offers nothing when there is no ranking", () => {
+    expect(tieBreakCandidates(null)).toEqual([]);
+    expect(tieBreakCandidates([])).toEqual([]);
+  });
+
+  it("does not change the ranking it is given", () => {
+    const input = Object.freeze([
+      Object.freeze(ranked("B", 1)),
+      Object.freeze(ranked("D", 1)),
+      Object.freeze(ranked("A", 3)),
+    ]);
+    const before = JSON.stringify(input);
+
+    tieBreakCandidates(input);
+
+    expect(JSON.stringify(input)).toBe(before);
+  });
+
+  it("offers the tied options from a real ranking, but not when a tied option is incomplete", () => {
+    expect(tieBreakCandidates(rankGrid(pick("A", "B", "C", "D"))).sort()).toEqual(["B", "D"]);
+    expect(tieBreakCandidates(rankGrid(pick("G", "H")))).toEqual([]);
   });
 });

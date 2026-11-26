@@ -105,7 +105,7 @@ manifests and the tools exposed in the current session.
 
 | Layer | Tool | Version | Notes |
 |-------|------|---------|-------|
-| unit + integration | Vitest (via Astro `getViteConfig`) | 5.1.2 (npm latest, checked: 2026-11-26) | none yet — see Phase 1. Astro docs prescribe `getViteConfig` in `vitest.config.ts`; pure-logic tests need only a plain config (research, Phase 1), so try the plain config first |
+| unit + integration | Vitest (via Astro `getViteConfig`) | 5.1.2 (npm latest, checked: 2026-11-26) | installed in Phase 1 (`vitest.config.ts`, `npm test`). Astro docs prescribe `getViteConfig` in `vitest.config.ts`; pure-logic tests need only a plain config (research, Phase 1), so try the plain config first |
 | backing store for integration | local Supabase (`npx supabase start`) | CLI 2.117.0 in CI | none yet — see Phase 2. CI already boots it for the smoke job |
 | API mocking | none | n/a | Do not mock the database or auth; mock only a true external edge |
 | auth-flow + page smoke | `scripts/smoke.mjs` | in repo | Exists; extended in Phase 3 |
@@ -129,7 +129,7 @@ phase lands; before that, the gate is `planned`.
 | lint + typecheck (`npm run lint`, `npx astro check`) | local + CI | required (wired) | syntactic and type drift |
 | build | local + CI | required (wired) | SSR build breakage |
 | auth-flow smoke | CI (smoke job) | required (wired) | broken sign-up, sign-in and dashboard access |
-| unit tests | local + CI | required after §3 Phase 1 (CI wiring in Phase 4) | ranking, tie, partial-score and eligibility regressions |
+| unit tests (`npm test`) | local now; CI in Phase 4 | wired locally by §3 Phase 1; CI step required after §3 Phase 4 | ranking, tie, partial-score and eligibility regressions |
 | integration tests (local Supabase) | local + CI | required after §3 Phase 2 (CI wiring in Phase 4) | ownership leaks, validation gaps, cascade errors |
 | smoke extension for dashboard flows | CI (smoke job) | required after §3 Phase 3 | silent empty dashboard, broken score entry |
 | post-edit hook | local (agent loop) | recommended after §3 Phase 1 | regressions at edit time |
@@ -144,11 +144,19 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 ### 6.1 Adding a unit test for ranking or scoring logic
 
-- TBD — see §3 Phase 1 (score, order, tie and partial-score pattern with independent oracles).
+- **Location**: beside the unit, as `<name>.test.ts` under `src/` (the runner only picks up `src/**/*.test.ts`).
+- **Reference test**: `src/lib/weighted-sum.test.ts`, the `rankOptions` block. It declares one fixture table of options, scores and hand-computed totals at the top and builds every case from it.
+- **Oracle rule**: every expected value is a hand calculation from a PRD rule (weight × score), never the output of the code under test. A weighted case where the unweighted sum would tie guards against ignoring weights.
+- **Never assert** the order inside a tie (the code documents it as meaningless); compare tied options as sorted id lists. The 1, 1, 3 rank skip is accepted behaviour, not a PRD rule, and its test says so.
+- **Check it protects something**: after writing, break the production rule on purpose (for example fill a missing score with 1, ignore weights, use dense ranks), confirm the test goes red, then restore.
+- **Run locally**: `npm test` (single file: `npx vitest run src/lib/weighted-sum.test.ts`).
 
 ### 6.2 Adding a unit test for tie-wheel eligibility
 
-- TBD — see §3 Phase 1.
+- **Location and reference test**: `src/lib/weighted-sum.test.ts`, the `tieBreakCandidates` block.
+- **Pattern**: write the ranked input by hand (rank and completeness set directly) so the expectation does not depend on the ranking function, then add one case through the real ranking to prove the two fit together. Cover: two and three tied leaders, a single leader, an incomplete first-place member (nothing offered), an incomplete option below first place (still offered), a tie below first place, `null` and empty input, and that the input is not changed.
+- **Out of scope here**: the wheel component, spin animation and randomness (§7).
+- **Run locally**: `npm test`.
 
 ### 6.3 Adding an integration test for an API endpoint (ownership and validation)
 
@@ -166,6 +174,8 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 (Optional. After each phase lands, `/10x-implement` appends a 2–3 line note
 here capturing anything surprising the rollout phase taught.)
+
+- **Phase 1 (ranking correctness)**: a plain `vitest.config.ts` was enough, since the logic has no Astro imports. A missing score adds nothing to the total, so a "missing counts as 0" bug is invisible in totals; the tests pin the `missing` and `complete` values instead, and a mutation that fills missing with 1 is what turns them red. On Windows, write markdown files without a BOM (PowerShell 5 `Set-Content -Encoding utf8` adds one).
 
 ## 7. What We Deliberately Don't Test
 

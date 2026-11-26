@@ -12,7 +12,7 @@ Decision Maker: a multi-user web app where a user builds a decision from options
 
 ## Testing
 
-There is no unit test framework yet. The only automated check is `scripts/smoke.mjs`. Before finishing a change, run `npm run lint`, `npx astro check`, and `npm run build`.
+Unit tests use Vitest (`npm test`, plain `vitest.config.ts`, node environment). A test sits beside the unit as `<name>.test.ts` under `src/`; reference: `src/lib/weighted-sum.test.ts`. Take every expected value from the PRD or a hand calculation, never from the code under test, and never assert the order inside a tie. The smoke script `scripts/smoke.mjs` stays the rendered-output check. Unit tests do not run in CI yet. Before finishing a change, run `npm test`, `npm run lint`, `npx astro check`, and `npm run build`. Test strategy and cookbook: @context/foundation/test-plan.md.
 
 ## Project Structure
 

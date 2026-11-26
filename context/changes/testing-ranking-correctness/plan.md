@@ -257,27 +257,27 @@ Not applicable. No data, schema or runtime behaviour changes.
 
 #### Automated
 
-- [x] 2.1 Ranking suite passes: `npm test`
-- [x] 2.2 Deliberate break check: weakening the formula (for example treating a missing score as 1) makes at least one test fail, and the file is restored afterwards
-- [x] 2.3 Lint passes: `npm run lint`
-- [x] 2.4 Type check passes: `npx astro check`
+- [x] 2.1 Ranking suite passes: `npm test` — b6d38a1
+- [x] 2.2 Deliberate break check: weakening the formula (for example treating a missing score as 1) makes at least one test fail, and the file is restored afterwards — b6d38a1
+- [x] 2.3 Lint passes: `npm run lint` — b6d38a1
+- [x] 2.4 Type check passes: `npx astro check` — b6d38a1
 
 #### Manual
 
-- [x] 2.5 Reading the test names, a person unfamiliar with the code can tell which user-visible behaviour each protects
-- [x] 2.6 Every expected total in the file can be rechecked by hand from the fixture table
+- [x] 2.5 Reading the test names, a person unfamiliar with the code can tell which user-visible behaviour each protects — b6d38a1
+- [x] 2.6 Every expected total in the file can be rechecked by hand from the fixture table — b6d38a1
 
 ### Phase 3: Eligibility tests and docs (Risk #7, cookbook)
 
 #### Automated
 
-- [ ] 3.1 Full suite passes: `npm test`
-- [ ] 3.2 Deliberate break check: changing the eligibility rule (for example accepting an incomplete first-place member) makes at least one test fail, and the file is restored afterwards
-- [ ] 3.3 Lint passes: `npm run lint`
-- [ ] 3.4 Type check passes: `npx astro check`
-- [ ] 3.5 Build passes: `npm run build`
+- [x] 3.1 Full suite passes: `npm test`
+- [x] 3.2 Deliberate break check: changing the eligibility rule (for example accepting an incomplete first-place member) makes at least one test fail, and the file is restored afterwards
+- [x] 3.3 Lint passes: `npm run lint`
+- [x] 3.4 Type check passes: `npx astro check`
+- [x] 3.5 Build passes: `npm run build`
 
 #### Manual
 
-- [ ] 3.6 `AGENTS.md` Testing section names `npm test`, the file convention and the oracle rule
-- [ ] 3.7 `test-plan.md` §6.1 and §6.2 name a real reference test path and the exact run command
+- [x] 3.6 `AGENTS.md` Testing section names `npm test`, the file convention and the oracle rule
+- [x] 3.7 `test-plan.md` §6.1 and §6.2 name a real reference test path and the exact run command
