@@ -6,7 +6,7 @@
 >
 > Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
 >
-> Last updated: 2026-11-26
+> Last updated: 2026-11-27
 
 ## 1. Strategy
 
@@ -66,7 +66,7 @@ suggestions) ships; revisit them in a refresh at that point.
 | #1 | Hand-computed PRD examples (weights × scores) give the exact expected score and order | "The formula is simple, so it is right"; scoring and display agreeing with each other | Where score and rank are computed, what the API returns, whether display re-computes | unit | Expected values copied from the implementation (oracle problem) |
 | #2 | Ties share a place, missing scores are skipped (not 0), incomplete options are marked (unit proves the rank and completeness values the markers are derived from; the rendered markers stay a smoke assertion) | A missing score equals 0; ties are broken by sort order; a unit test proves the rendered badges | Ranking and tie semantics and the partial-score rule as implemented | unit | Happy-path-only, or asserting current tie behaviour as truth |
 | #3 | Account B gets nothing from, and cannot write to, account A's rows across every resource | Being logged in means access is correct; RLS alone is enough | Every resource and endpoint, the RLS policies, how the user id reaches queries | integration (two real accounts on local Supabase) | Mocking the database or client so RLS is never exercised |
-| #4 | Invalid scores, weights, names and caps are rejected server-side with a clean 4xx and no write | Client-side checks protect the server | Validation at each write endpoint and DB constraints | integration (API against local Supabase) | Testing validation schemas in isolation instead of the real endpoint |
+| #4 | Invalid scores, weights, names and caps are rejected server-side with an error redirect (`?error=`) and no write | Client-side checks protect the server | Validation at each write endpoint and DB constraints | integration (API against local Supabase) | Testing validation schemas in isolation instead of the real endpoint |
 | #5 | Deleting a decision removes only that decision's children, and migrations preserve existing rows | Cascade works because the migration says so | FK and cascade definitions, the delete flow, data state before and after the migration | integration | Seeding clean data only, so orphans never appear |
 | #6 | A failed read shows a visible error, and the score-entry form posts and persists | Smoke passing means the dashboard works | What smoke asserts today, the load-error branch, server-rendered form ids | integration plus a smoke extension | A markup snapshot with no behavioural meaning |
 | #7 | The wheel is offered only for a fully scored first-place group of 2 or more and never alters ranking data | Eligibility is obvious from the UI | The eligibility logic and where the draw result stops | unit | Testing the spin animation or randomness |
@@ -80,9 +80,9 @@ orchestrator updates Status as artifacts appear on disk.
 | # | Phase name | Goal (one line) | Risks covered | Test types | Status | Change folder |
 |---|------------|-----------------|---------------|------------|--------|---------------|
 | 1 | Ranking correctness | Bootstrap the runner and prove score, order, tie and partial-score rules plus wheel eligibility against independent PRD oracles | #1, #2, #7 | unit | complete | context/changes/testing-ranking-correctness/ |
-| 2 | API boundary: ownership and validation | Prove cross-account isolation and server-side validation against real RLS | #3, #4 | integration (local Supabase) | not started | — |
-| 3 | Data lifecycle and dashboard failure | Prove cascade and migration safety and visible load errors | #5, #6 | integration + smoke extension | not started | — |
-| 4 | Quality-gates wiring | Run the unit and integration suites as required CI gates | cross-cutting | gates | not started | — |
+| 2 | API boundary: ownership and validation | Prove cross-account isolation and server-side validation against real RLS | #3, #4 | integration (local Supabase) | complete | context/changes/testing-api-ownership-validation/ |
+| 3 | Data lifecycle and dashboard failure | Prove cascade and migration safety and visible load errors | #5, #6 | integration + smoke extension | complete | context/changes/testing-data-lifecycle-dashboard/ |
+| 4 | Quality-gates wiring | Run the unit and integration suites as required CI gates | cross-cutting | gates | implementing | context/changes/testing-quality-gates-wiring/ |
 
 **Status vocabulary** (fixed — parser literals):
 
@@ -160,15 +160,28 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 ### 6.3 Adding an integration test for an API endpoint (ownership and validation)
 
-- TBD — see §3 Phase 2 (two-account isolation and server-side rejection pattern).
+- **Location**: append a step (or `flatMap` of steps) to the linear `steps` array in `scripts/smoke.mjs`. Do not add a second Vitest HTTP suite.
+- **Reference**: two-account child-id writes and criterion validation near the MacBook / Price setup; criteria 20-cap next to the options 20-cap block.
+- **Pattern**: use separate cookie jars (`ownerJar`, `otherJar`), POST with `redirect: "manual"`, assert `302` via `errorAt()` (owned decision + `?error=`) or `exactError("…")` (no decision in the Location). After a rejected write, GET the owner dashboard and prove the row is unchanged (`bodyIncludes` / `bodyExcludes`).
+- **Oracle**: expected redirect messages and caps come from the PRD / product copy (e.g. “Create a decision first”, “That name is already used”, at most 20), never from reading the handler source into the assertion.
+- **Prerequisite**: Docker Desktop running, `npx supabase start`, app on `BASE_URL` (default `http://localhost:4321`). Smoke does not start those itself.
+- **Out of scope here**: mocking Supabase or auth; unit-testing zod schemas alone; CI wiring (Phase 4).
+- **Run locally**: `npm run smoke` (with the server already up).
 
 ### 6.4 Adding a test for a schema change or cascade
 
-- TBD — see §3 Phase 3.
+- **Location**: append a step in `scripts/smoke.mjs` after a real delete of a decision that had children.
+- **Pattern**: keep the existing UI assertions (deleted labels gone; sibling decision still shows its children), then count child rows with the **service role** (or direct SQL) so RLS cannot hide orphans. Reference: the “delete left no orphan options or criteria…” step.
+- **Oracle**: expected counts are zero for the deleted `decision_id` — not “migration says CASCADE”.
+- **Prerequisite**: local Supabase running (`npx supabase start`); smoke reads `API_URL` / `SERVICE_ROLE_KEY` from env or `supabase status -o env`.
+- **Out of scope here**: full migration round-trip / preserve-rows suites.
+- **Run locally**: `npm run smoke` (with the app up).
 
-### 6.5 Extending the dashboard smoke
+### 6.5 Extending the dashboard smoke / load-error coverage
 
-- TBD — see §3 Phase 3 (visible load error and score-entry persistence).
+- **Load-error (Risk #6)**: unit-test `src/lib/dashboard-load.ts` via `src/lib/dashboard-load.test.ts`. Assert that a failed decisions/options/criteria/scores read yields `"Could not load your decision"` and does not leave the happy-empty create path. Do not treat smoke green as proof of the load-error branch.
+- **Score persistence**: already covered by smoke POSTs to `/api/scores` followed by a GET that shows the totals — extend that pattern; do not snapshot markup alone.
+- **Run locally**: `npm test` for the mapper; `npm run smoke` for persistence.
 
 ### 6.6 Per-rollout-phase notes
 
@@ -176,6 +189,8 @@ the relevant rollout phase ships; before that, the sub-section reads
 here capturing anything surprising the rollout phase taught.)
 
 - **Phase 1 (ranking correctness)**: a plain `vitest.config.ts` was enough, since the logic has no Astro imports. A missing score adds nothing to the total, so a "missing counts as 0" bug is invisible in totals; the tests pin the `missing` and `complete` values instead, and a mutation that fills missing with 1 is what turns them red. On Windows, write markdown files without a BOM (PowerShell 5 `Set-Content -Encoding utf8` adds one).
+- **Phase 2 (API ownership and validation)**: extend `scripts/smoke.mjs` rather than adding Vitest HTTP tests. Cross-account child update/delete with the owner's `decision_id` fails at the decision gate (`Create a decision first`). Criteria 20-cap sits next to the options cap after Price/Battery already exist.
+- **Phase 3 (data lifecycle / dashboard failure)**: extract `dashboard-load` for Risk #6 unit tests; orphan proof for Risk #5 needs service-role counts, because RLS hides orphans from the anon HTTP client.
 
 ## 7. What We Deliberately Don't Test
 
