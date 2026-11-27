@@ -167,24 +167,24 @@ None.
 
 #### Automated
 
-- [x] 1.1 Workflow `ci` job runs `npm test`
-- [x] 1.2 Local suite passes: `npm test`
-- [x] 1.3 Lint passes: `npm run lint`
+- [x] 1.1 Workflow `ci` job runs `npm test` — d6acfaf
+- [x] 1.2 Local suite passes: `npm test` — d6acfaf
+- [x] 1.3 Lint passes: `npm run lint` — d6acfaf
 
 #### Manual
 
-- [x] 1.4 Diff shows the new step only on the `ci` job
+- [x] 1.4 Diff shows the new step only on the `ci` job — d6acfaf
 
 ### Phase 2: Harden smoke service-role env
 
 #### Automated
 
-- [ ] 2.1 Smoke job exports `SERVICE_ROLE_KEY` to the smoke step
-- [ ] 2.2 Lint passes: `npm run lint`
+- [x] 2.1 Smoke job exports `SERVICE_ROLE_KEY` to the smoke step
+- [x] 2.2 Lint passes: `npm run lint`
 
 #### Manual
 
-- [ ] 2.3 Smoke job no longer relies solely on in-step `npx supabase status` for CI orphan auth
+- [x] 2.3 Smoke job no longer relies solely on in-step `npx supabase status` for CI orphan auth
 
 ### Phase 3: Docs — §5, §4, AGENTS
 
