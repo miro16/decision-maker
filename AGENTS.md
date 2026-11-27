@@ -12,7 +12,9 @@ Decision Maker: a multi-user web app where a user builds a decision from options
 
 ## Testing
 
-Unit tests use Vitest (`npm test`, plain `vitest.config.ts`, node environment). A test sits beside the unit as `<name>.test.ts` under `src/`; reference: `src/lib/weighted-sum.test.ts`. Take every expected value from the PRD or a hand calculation, never from the code under test, and never assert the order inside a tie. The smoke script `scripts/smoke.mjs` stays the rendered-output check. Unit tests do not run in CI yet. Before finishing a change, run `npm test`, `npm run lint`, `npx astro check`, and `npm run build`. Test strategy and cookbook: @context/foundation/test-plan.md.
+Unit tests use Vitest (`npm test`, plain `vitest.config.ts`, node environment). A test sits beside the unit as `<name>.test.ts` under `src/`; reference: `src/lib/weighted-sum.test.ts`. Take every expected value from the PRD or a hand calculation, never from the code under test, and never assert the order inside a tie.
+
+Ownership, validation and auth-flow checks live in `scripts/smoke.mjs` (`npm run smoke`) against a live server and local Supabase — two cookie jars, real RLS, no mocked DB. Failures are `302` redirects with `?error=`, not JSON 4xx. CI runs unit tests on the `ci` job and smoke on the `smoke` job. Before finishing a change, run `npm test`, `npm run lint`, `npx astro check`, and `npm run build` (and `npm run smoke` when the API or auth path changed). Test strategy and cookbook: @context/foundation/test-plan.md.
 
 ## Project Structure
 
@@ -53,7 +55,7 @@ Unit tests use Vitest (`npm test`, plain `vitest.config.ts`, node environment). 
 
 ## Commits & CI
 
-@.github/workflows/ci.yml triggers only on `master`, but this repo works on `main`. CI will not run until the trigger is changed.
+@.github/workflows/ci.yml triggers on push and PR to `main`. The `ci` job runs lint, `astro check`, `npm test`, and build; the `smoke` job boots local Supabase and runs `npm run smoke`; deploy needs both.
 
 ## Environment
 

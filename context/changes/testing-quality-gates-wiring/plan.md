@@ -179,20 +179,20 @@ None.
 
 #### Automated
 
-- [x] 2.1 Smoke job exports `SERVICE_ROLE_KEY` to the smoke step
-- [x] 2.2 Lint passes: `npm run lint`
+- [x] 2.1 Smoke job exports `SERVICE_ROLE_KEY` to the smoke step — d8ff825
+- [x] 2.2 Lint passes: `npm run lint` — d8ff825
 
 #### Manual
 
-- [x] 2.3 Smoke job no longer relies solely on in-step `npx supabase status` for CI orphan auth
+- [x] 2.3 Smoke job no longer relies solely on in-step `npx supabase status` for CI orphan auth — d8ff825
 
 ### Phase 3: Docs — §5, §4, AGENTS
 
 #### Automated
 
-- [ ] 3.1 §5 no longer defers unit CI to a future phase
-- [ ] 3.2 AGENTS does not claim the workflow only triggers on `master`
+- [x] 3.1 §5 no longer defers unit CI to a future phase
+- [x] 3.2 AGENTS does not claim the workflow only triggers on `master`
 
 #### Manual
 
-- [ ] 3.3 Reader can name which job runs units and which runs smoke
+- [x] 3.3 Reader can name which job runs units and which runs smoke

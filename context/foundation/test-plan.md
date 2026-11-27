@@ -82,7 +82,7 @@ orchestrator updates Status as artifacts appear on disk.
 | 1 | Ranking correctness | Bootstrap the runner and prove score, order, tie and partial-score rules plus wheel eligibility against independent PRD oracles | #1, #2, #7 | unit | complete | context/changes/testing-ranking-correctness/ |
 | 2 | API boundary: ownership and validation | Prove cross-account isolation and server-side validation against real RLS | #3, #4 | integration (local Supabase) | complete | context/changes/testing-api-ownership-validation/ |
 | 3 | Data lifecycle and dashboard failure | Prove cascade and migration safety and visible load errors | #5, #6 | integration + smoke extension | complete | context/changes/testing-data-lifecycle-dashboard/ |
-| 4 | Quality-gates wiring | Run the unit and integration suites as required CI gates | cross-cutting | gates | implementing | context/changes/testing-quality-gates-wiring/ |
+| 4 | Quality-gates wiring | Run the unit and integration suites as required CI gates | cross-cutting | gates | complete | context/changes/testing-quality-gates-wiring/ |
 
 **Status vocabulary** (fixed — parser literals):
 
@@ -106,7 +106,7 @@ manifests and the tools exposed in the current session.
 | Layer | Tool | Version | Notes |
 |-------|------|---------|-------|
 | unit + integration | Vitest (via Astro `getViteConfig`) | 5.1.2 (npm latest, checked: 2026-11-26) | installed in Phase 1 (`vitest.config.ts`, `npm test`). Astro docs prescribe `getViteConfig` in `vitest.config.ts`; pure-logic tests need only a plain config (research, Phase 1), so try the plain config first |
-| backing store for integration | local Supabase (`npx supabase start`) | CLI 2.117.0 in CI | none yet — see Phase 2. CI already boots it for the smoke job |
+| backing store for integration | local Supabase (`npx supabase start`) | CLI 2.117.0 in CI | wired for local smoke and the CI `smoke` job (Vitest stays unit-only) |
 | API mocking | none | n/a | Do not mock the database or auth; mock only a true external edge |
 | auth-flow + page smoke | `scripts/smoke.mjs` | in repo | Exists; extended in Phase 3 |
 | e2e browser | Playwright | 1.65.1 (npm latest, checked: 2026-11-26) | none yet; not scheduled — smoke extension is the cheaper layer for the dashboard risks |
@@ -129,9 +129,9 @@ phase lands; before that, the gate is `planned`.
 | lint + typecheck (`npm run lint`, `npx astro check`) | local + CI | required (wired) | syntactic and type drift |
 | build | local + CI | required (wired) | SSR build breakage |
 | auth-flow smoke | CI (smoke job) | required (wired) | broken sign-up, sign-in and dashboard access |
-| unit tests (`npm test`) | local now; CI in Phase 4 | wired locally by §3 Phase 1; CI step required after §3 Phase 4 | ranking, tie, partial-score and eligibility regressions |
-| integration tests (local Supabase) | local + CI | required after §3 Phase 2 (CI wiring in Phase 4) | ownership leaks, validation gaps, cascade errors |
-| smoke extension for dashboard flows | CI (smoke job) | required after §3 Phase 3 | silent empty dashboard, broken score entry |
+| unit tests (`npm test`) | local + CI (`ci` job) | required (wired) | ranking, tie, partial-score and eligibility regressions |
+| integration tests (local Supabase) | local + CI (`smoke` job) | required (wired) | ownership leaks, validation gaps, cascade errors |
+| smoke extension for dashboard flows | CI (smoke job) | required (wired) | silent empty dashboard, broken score entry |
 | post-edit hook | local (agent loop) | recommended after §3 Phase 1 | regressions at edit time |
 | dashboard literals scan | pre-commit | required (wired) | raw colours and arbitrary values in the dashboard view |
 | multimodal visual review | CI on PR | optional, 1–3 screens at most | visual issues deterministic checks miss |
@@ -165,7 +165,7 @@ the relevant rollout phase ships; before that, the sub-section reads
 - **Pattern**: use separate cookie jars (`ownerJar`, `otherJar`), POST with `redirect: "manual"`, assert `302` via `errorAt()` (owned decision + `?error=`) or `exactError("…")` (no decision in the Location). After a rejected write, GET the owner dashboard and prove the row is unchanged (`bodyIncludes` / `bodyExcludes`).
 - **Oracle**: expected redirect messages and caps come from the PRD / product copy (e.g. “Create a decision first”, “That name is already used”, at most 20), never from reading the handler source into the assertion.
 - **Prerequisite**: Docker Desktop running, `npx supabase start`, app on `BASE_URL` (default `http://localhost:4321`). Smoke does not start those itself.
-- **Out of scope here**: mocking Supabase or auth; unit-testing zod schemas alone; CI wiring (Phase 4).
+- **Out of scope here**: mocking Supabase or auth; unit-testing zod schemas alone. CI already runs smoke on the `smoke` job.
 - **Run locally**: `npm run smoke` (with the server already up).
 
 ### 6.4 Adding a test for a schema change or cascade
@@ -191,6 +191,7 @@ here capturing anything surprising the rollout phase taught.)
 - **Phase 1 (ranking correctness)**: a plain `vitest.config.ts` was enough, since the logic has no Astro imports. A missing score adds nothing to the total, so a "missing counts as 0" bug is invisible in totals; the tests pin the `missing` and `complete` values instead, and a mutation that fills missing with 1 is what turns them red. On Windows, write markdown files without a BOM (PowerShell 5 `Set-Content -Encoding utf8` adds one).
 - **Phase 2 (API ownership and validation)**: extend `scripts/smoke.mjs` rather than adding Vitest HTTP tests. Cross-account child update/delete with the owner's `decision_id` fails at the decision gate (`Create a decision first`). Criteria 20-cap sits next to the options cap after Price/Battery already exist.
 - **Phase 3 (data lifecycle / dashboard failure)**: extract `dashboard-load` for Risk #6 unit tests; orphan proof for Risk #5 needs service-role counts, because RLS hides orphans from the anon HTTP client.
+- **Phase 4 (quality-gates wiring)**: CI runs units on the `ci` job (`npm test`) and smoke on the `smoke` job (local Supabase + service role); deploy needs both.
 
 ## 7. What We Deliberately Don't Test
 
