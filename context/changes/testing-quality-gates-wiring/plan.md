@@ -190,9 +190,9 @@ None.
 
 #### Automated
 
-- [x] 3.1 §5 no longer defers unit CI to a future phase
-- [x] 3.2 AGENTS does not claim the workflow only triggers on `master`
+- [x] 3.1 §5 no longer defers unit CI to a future phase — 773babf
+- [x] 3.2 AGENTS does not claim the workflow only triggers on `master` — 773babf
 
 #### Manual
 
-- [x] 3.3 Reader can name which job runs units and which runs smoke
+- [x] 3.3 Reader can name which job runs units and which runs smoke — 773babf
