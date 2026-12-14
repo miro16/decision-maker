@@ -78,7 +78,7 @@ const scriptsConfig = defineConfig({
 });
 
 export default defineConfig(
-  { ignores: [".claude/**"] },
+  { ignores: [".claude/**", ".cursor/**"] },
   includeIgnoreFile(gitignorePath),
   baseConfig,
   reactConfig,

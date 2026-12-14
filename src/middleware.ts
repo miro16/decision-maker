@@ -1,4 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
+import { authOutageResponse, gateSession } from "@/lib/session-gate";
 import { createClient } from "@/lib/supabase";
 
 const PROTECTED_ROUTES = ["/dashboard"];
@@ -7,10 +8,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const supabase = createClient(context.request.headers, context.cookies);
 
   if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    context.locals.user = user ?? null;
+    const gate = gateSession(await supabase.auth.getUser());
+    if (gate.kind === "outage") {
+      return authOutageResponse(gate.error);
+    }
+    context.locals.user = gate.kind === "user" ? gate.user : null;
   } else {
     context.locals.user = null;
   }

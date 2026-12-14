@@ -37,3 +37,10 @@
 - **Problem**: The select result is handled only for success. When loadError is set, both decisionTitle and showForm stay false, so the page shows the welcome line and sign-out with no title, no form, and no error. A failed read fails closed and gives the owner no explanation.
 - **Rule**:
 - **Applies to**:
+
+## Wire required gates in the same change as the claim
+
+- **Context**: Quality-contract docs (`context/foundation/test-plan.md` §5, AGENTS Testing/CI) and GitHub Actions jobs that claim to enforce unit or integration suites
+- **Problem**: Gates marked `required` while CI still skips `npm test` (or AGENTS still says units/CI are inactive) leave the suite green without the risk coverage the contract promises
+- **Rule**: When a gate becomes required, add the matching CI step in the same change and update §5 + AGENTS so “required/wired” matches the workflow; never leave docs ahead of the job
+- **Applies to**: plan, implement, impl-review

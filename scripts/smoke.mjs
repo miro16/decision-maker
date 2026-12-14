@@ -3,6 +3,7 @@
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 
 import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
 const email = `smoke-${Date.now()}@example.com`;
@@ -12,6 +13,57 @@ const password = "Smoke-Test-Passw0rd!";
 const ownerJar = new Map();
 const otherJar = new Map();
 const flowJar = new Map();
+
+/** Local Supabase REST + service role (bypasses RLS so orphan rows would be visible). */
+function localSupabaseAdmin() {
+  const fromEnv = {
+    apiUrl: process.env.SUPABASE_URL ?? process.env.API_URL ?? "",
+    serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SERVICE_ROLE_KEY ?? "",
+  };
+  if (fromEnv.apiUrl && fromEnv.serviceKey) return fromEnv;
+
+  // Windows resolves `npx` as `npx.cmd`; spawn without a shell needs the .cmd suffix.
+  const npxBin = process.platform === "win32" ? "npx.cmd" : "npx";
+  const status = execFileSync(npxBin, ["supabase", "status", "-o", "env"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    shell: process.platform === "win32",
+  });
+  const env = Object.fromEntries(
+    status
+      .split(/\r?\n/)
+      .map((line) => line.match(/^([A-Z0-9_]+)=(.*)$/))
+      .filter(Boolean)
+      .map((match) => [match[1], match[2].replace(/^"|"$/g, "")]),
+  );
+  return {
+    apiUrl: env.API_URL ?? "",
+    serviceKey: env.SERVICE_ROLE_KEY ?? "",
+  };
+}
+
+async function countRowsForDecision(table, decisionId) {
+  const { apiUrl, serviceKey } = localSupabaseAdmin();
+  if (!apiUrl || !serviceKey) {
+    throw new Error("Local Supabase API_URL/SERVICE_ROLE_KEY unavailable for orphan check");
+  }
+  const url = `${apiUrl}/rest/v1/${table}?decision_id=eq.${decisionId}&select=id`;
+  const response = await fetch(url, {
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      Prefer: "count=exact",
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`Orphan check ${table} failed: ${response.status}`);
+  }
+  const contentRange = response.headers.get("content-range") ?? "";
+  const total = contentRange.match(/\/(\d+)$/)?.[1];
+  if (total !== undefined) return Number(total);
+  const body = await response.json();
+  return Array.isArray(body) ? body.length : -1;
+}
 
 function cookieHeader(cookieJar) {
   return [...cookieJar.entries()].map(([name, value]) => `${name}=${value}`).join("; ");
@@ -260,11 +312,89 @@ const steps = [
     () => request("/dashboard"),
     { status: 200, bodyIncludes: ["Which laptop?", "MacBook", "Price (3)"] },
   ],
+  [
+    "second account cannot rename the owner's option by id",
+    async () => {
+      const page = await request("/dashboard");
+      return request("/api/options", {
+        method: "POST",
+        form: {
+          decision_id: decisionId,
+          intent: "update",
+          id: hiddenIdAfter(page.body, "MacBook"),
+          name: "HijackedOption",
+        },
+        cookieJar: otherJar,
+      });
+    },
+    exactError("Create a decision first"),
+  ],
+  [
+    "second account cannot delete the owner's option by id",
+    async () => {
+      const page = await request("/dashboard");
+      return request("/api/options", {
+        method: "POST",
+        form: { decision_id: decisionId, intent: "delete", id: hiddenIdAfter(page.body, "MacBook") },
+        cookieJar: otherJar,
+      });
+    },
+    exactError("Create a decision first"),
+  ],
+  [
+    "second account cannot rename the owner's criterion by id",
+    async () => {
+      const page = await request("/dashboard");
+      return request("/api/criteria", {
+        method: "POST",
+        form: {
+          decision_id: decisionId,
+          intent: "update",
+          id: hiddenIdAfter(page.body, "Price (3)"),
+          name: "HijackedCriterion",
+          weight: "5",
+        },
+        cookieJar: otherJar,
+      });
+    },
+    exactError("Create a decision first"),
+  ],
+  [
+    "second account cannot delete the owner's criterion by id",
+    async () => {
+      const page = await request("/dashboard");
+      return request("/api/criteria", {
+        method: "POST",
+        form: { decision_id: decisionId, intent: "delete", id: hiddenIdAfter(page.body, "Price (3)") },
+        cookieJar: otherJar,
+      });
+    },
+    exactError("Create a decision first"),
+  ],
+  [
+    "owner option and criterion survive the second account's child-id writes",
+    () => request("/dashboard"),
+    {
+      status: 200,
+      bodyIncludes: ["MacBook", "Price (3)", "Battery (1)"],
+      bodyExcludes: ["HijackedOption", "HijackedCriterion"],
+    },
+  ],
   ["duplicate macbook is rejected", child("/api/options", { intent: "create", name: "macbook" }), errorAt()],
   [
     "owner dashboard keeps MacBook after duplicate",
     () => request("/dashboard"),
     { status: 200, bodyIncludes: ["MacBook"] },
+  ],
+  [
+    "duplicate price criterion is rejected",
+    child("/api/criteria", { intent: "create", name: "price", weight: "2" }),
+    errorAt(),
+  ],
+  [
+    "owner dashboard keeps one Price after duplicate",
+    () => request("/dashboard"),
+    { status: 200, bodyIncludes: ["Price (3)"], bodyExcludes: ["Price (2)"] },
   ],
   [
     "weight 9 on Range is rejected",
@@ -276,6 +406,17 @@ const steps = [
     () => request("/dashboard"),
     { status: 200, bodyIncludes: ["Price (3)"], bodyExcludes: ["Range"] },
   ],
+  ...[
+    ["weight 0", "0"],
+    ["weight abc", "abc"],
+  ].flatMap(([label, weight]) => [
+    [`${label} on Range is rejected`, child("/api/criteria", { intent: "create", name: "Range", weight }), errorAt()],
+    [
+      `owner dashboard has no Range after ${label}`,
+      () => request("/dashboard"),
+      { status: 200, bodyIncludes: ["Price (3)"], bodyExcludes: ["Range"] },
+    ],
+  ]),
   [
     "owner renames MacBook to ThinkPad",
     async () => {
@@ -534,6 +675,33 @@ const steps = [
     { status: 200, bodyIncludes: ["N20"], bodyExcludes: ["N21"] },
   ],
   [
+    "owner creates criteria W03 through W20",
+    async () => {
+      let last = { status: 0, location: "", body: "" };
+      // Price and Battery already exist; fill the remaining 18 slots up to the 20-cap.
+      for (let n = 3; n <= 20; n += 1) {
+        last = await request("/api/criteria", {
+          method: "POST",
+          form: {
+            decision_id: decisionId,
+            intent: "create",
+            name: `W${String(n).padStart(2, "0")}`,
+            weight: "1",
+          },
+        });
+        if (last.status !== 302 || last.location !== `/dashboard?decision=${decisionId}`) return last;
+      }
+      return last;
+    },
+    ok(),
+  ],
+  ["21st criterion W21 is rejected", child("/api/criteria", { intent: "create", name: "W21", weight: "1" }), errorAt()],
+  [
+    "owner dashboard has W20 and not W21",
+    () => request("/dashboard"),
+    { status: 200, bodyIncludes: ["W20", "Price (3)"], bodyExcludes: ["W21"] },
+  ],
+  [
     "second account cannot rename the owner's decision",
     decisionWrite(() => ({ intent: "rename", id: decisionId, title: "Hijacked" }), otherJar),
     exactError("Decision not found"),
@@ -664,6 +832,20 @@ const steps = [
       bodyIncludes: ["Which laptop?", "N20", "Price (3)"],
       bodyExcludes: ["Which town?", "CityOption", "Walkable", "Total 10"],
     },
+  ],
+  [
+    "delete left no orphan options or criteria for the removed decision",
+    async () => {
+      const optionCount = await countRowsForDecision("options", cityId);
+      const criterionCount = await countRowsForDecision("criteria", cityId);
+      const ok = optionCount === 0 && criterionCount === 0;
+      return {
+        status: ok ? 200 : 500,
+        location: "",
+        body: `options=${optionCount};criteria=${criterionCount}`,
+      };
+    },
+    { status: 200, bodyIncludes: ["options=0", "criteria=0"] },
   ],
   [
     "writing to the deleted decision is refused",

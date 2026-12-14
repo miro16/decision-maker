@@ -2,6 +2,7 @@
 import { z } from "zod";
 import DecisionDashboard from "@/components/dashboard/DecisionDashboard.astro";
 import Layout from "@/layouts/Layout.astro";
+import { fromChildrenQueries, fromDecisionsQuery } from "@/lib/dashboard-load";
 import { createClient } from "@/lib/supabase";
 import { rankOptions, tieBreakCandidates, type RankedOption } from "@/lib/weighted-sum";
 
@@ -27,7 +28,7 @@ let tieCandidates: { id: string; name: string }[] = [];
 let tieTotal: number | null = null;
 
 if (supabase && user) {
-  const { data: decisionRows, error: loadError } = await supabase
+  const decisionsResult = await supabase
     .from("decisions")
     .select("id, title, created_at")
     .eq("user_id", user.id)
@@ -35,12 +36,12 @@ if (supabase && user) {
     .order("id", { ascending: false })
     .overrideTypes<{ id: string; title: string; created_at: string }[], { merge: false }>();
 
-  if (loadError) {
-    loadErrorMessage = "Could not load your decision";
-  } else {
-    decisions = decisionRows.map((row) => ({ id: row.id, title: row.title }));
-    showForm = decisions.length < MAX_DECISIONS;
+  const decisionsLoad = fromDecisionsQuery(decisionsResult, MAX_DECISIONS);
+  loadErrorMessage = decisionsLoad.loadErrorMessage;
+  decisions = decisionsLoad.decisions;
+  showForm = decisionsLoad.showForm;
 
+  if (decisionsLoad.ok) {
     let current = decisions.at(0) ?? null;
     let currentIsRequested = false;
     if (requestedDecision !== null) {
@@ -73,53 +74,48 @@ if (supabase && user) {
             .order("position", { ascending: true }),
         ]);
 
-      if (optionError || criterionError) {
-        loadErrorMessage = "Could not load your decision";
-      } else {
-        const loadedOptions: { id: string; name: string }[] = optionRows;
-        let loadedScores: { option_id: string; criterion_id: string; value: number }[] = [];
-        let scoreFailed = false;
-
-        if (loadedOptions.length > 0) {
-          const { data: scoreData, error: scoreError } = await supabase
-            .from("scores")
-            .select("option_id, criterion_id, value")
-            .in(
-              "option_id",
-              loadedOptions.map((option) => option.id),
-            );
-          if (scoreError) {
-            scoreFailed = true;
-          } else {
-            loadedScores = scoreData;
-          }
-        }
-
-        if (scoreFailed) {
-          loadErrorMessage = "Could not load your decision";
-        } else {
-          options = loadedOptions;
-          criteria = criterionRows;
-          scores = loadedScores;
-
-          const ranked = rankOptions(
-            options,
-            criteria,
-            scores.map((score) => ({
-              optionId: score.option_id,
-              criterionId: score.criterion_id,
-              value: score.value,
-            })),
+      let scoresResult: { data: typeof scores | null; error: unknown } | undefined;
+      const loadedOptionRows: { id: string; name: string }[] = optionError ? [] : optionRows;
+      if (!optionError && loadedOptionRows.length > 0) {
+        scoresResult = await supabase
+          .from("scores")
+          .select("option_id, criterion_id, value")
+          .in(
+            "option_id",
+            loadedOptionRows.map((option) => option.id),
           );
-          if (ranked) {
-            const names = new Map(options.map((option) => [option.id, option.name]));
-            ranking = ranked.map((entry) => ({ ...entry, name: names.get(entry.optionId) ?? "" }));
+      }
 
-            // Candidates keep the table order of the options; the shared total is that of the first-place group.
-            const tiedIds = new Set(tieBreakCandidates(ranked));
-            tieCandidates = options.filter((option) => tiedIds.has(option.id));
-            tieTotal = tieCandidates.length > 0 ? ranked[0].total : null;
-          }
+      const childrenLoad = fromChildrenQueries({
+        options: { data: optionRows, error: optionError },
+        criteria: { data: criterionRows, error: criterionError },
+        scores: scoresResult,
+      });
+
+      if (!childrenLoad.ok) {
+        loadErrorMessage = childrenLoad.loadErrorMessage;
+      } else {
+        options = childrenLoad.options;
+        criteria = childrenLoad.criteria;
+        scores = childrenLoad.scores;
+
+        const ranked = rankOptions(
+          options,
+          criteria,
+          scores.map((score) => ({
+            optionId: score.option_id,
+            criterionId: score.criterion_id,
+            value: score.value,
+          })),
+        );
+        if (ranked) {
+          const names = new Map(options.map((option) => [option.id, option.name]));
+          ranking = ranked.map((entry) => ({ ...entry, name: names.get(entry.optionId) ?? "" }));
+
+          // Candidates keep the table order of the options; the shared total is that of the first-place group.
+          const tiedIds = new Set(tieBreakCandidates(ranked));
+          tieCandidates = options.filter((option) => tiedIds.has(option.id));
+          tieTotal = tieCandidates.length > 0 ? ranked[0].total : null;
         }
       }
     }

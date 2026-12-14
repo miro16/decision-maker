@@ -1,18 +1,33 @@
 <!-- BEGIN @przeprogramowani/10x-cli -->
 
-## 10xDevs AI Toolkit - Module 2, Lesson 5 (10xDevs 4.0 UI)
+## 10xDevs AI Toolkit - Module 3, Lesson 5 (Debugging)
 
-**For UI work on a view that already renders, start with `/10x-ui <view>`.** It is the
-entry point: a short pre-audit, a suggested change-id and the `/10x-new` command for you to
-run, then the audit brief for `/10x-research`. The visual change goes through the same chain
-as any other change (`/10x-new` → `/10x-research` → `/10x-plan` → `/10x-implement` →
-`/10x-impl-review`); `/10x-ui <change-id>` resumes at the first step not yet done. It carries
-the rules:
-when to start and which view, the audit into charges, the design-system contract as
-this repo realises it, the component states, the screenshot gate, and the rule that
-keeps the next agent on the contract. Its `references/` hold the quality checklist.
+Turn a failure into a fix the agent can defend: evidence first, then a failing test, then the fix.
 
-Building a view for the first time is not a `/10x-ui` job — build it through the
-ordinary chain, then come back to it with `/10x-ui`.
+```
+signal (monitoring | log | flaky E2E | stack trace) -> gather evidence -> reproduce -> failing test -> fix -> verify
+```
+
+### Task Router - Where to start
+
+| Skill | Use it when |
+| --- | --- |
+| `/10x-frame` | The report arrives as "bug + proposed fix". Check that the observed symptom and the stated cause actually match before anyone fixes anything. |
+| `/10x-new` -> `/10x-research` -> `/10x-plan` -> `/10x-implement` | The fix is more than a one-liner. Research collects the evidence; the plan starts with the failing regression test. |
+| `/10x-tdd` | Writing the regression test that reproduces the bug before the fix. |
+| `/10x-e2e` | The bug only shows up in the running app. Reproduce it in the browser and keep that test. |
+| `/10x-observability-audit` | Errors are missing, noisy or impossible to diagnose in production. It audits the critical flows for code that hides failures and writes a dated report under `context/audits/observability/`. Use `--verify <report>` to re-check an earlier report after fixes. |
+
+### Hard rules
+
+- **Evidence before a hypothesis.** Use what the error tracker, the logs, a reproduction and the code each show. Never guess a cause from the stack trace alone.
+- **The bug becomes a failing test first.** The fix is done when that test goes from red to green and stays in the suite.
+- **Never hide the evidence.** No empty `catch`, no ignored promise rejections, no failures turned into redirects or `200`s, no dropped error causes. If the fix needs a `catch`, it logs or reports the error with its cause.
+- **Fix the cause, not the test.** Don't edit an assertion to match the new behaviour unless the requirement itself changed.
+
+### Lesson boundaries
+
+- `/10x-observability-audit` reads code and writes a report. It never changes the audited code. Fixing what it finds goes through the change chain.
+- Choosing a monitoring vendor is `/10x-infra-research`, not this lesson.
 
 <!-- END @przeprogramowani/10x-cli -->
