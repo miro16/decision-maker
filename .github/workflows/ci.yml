@@ -28,6 +28,12 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
+      # Supabase publishes 54320–54329, which sit inside the kernel ephemeral
+      # range. An outbound connection on the runner can occupy one, and
+      # `supabase start` then dies with EADDRINUSE. Reserve them before any
+      # checkout, install, or image pull. Explicit binds still work.
+      - name: Reserve Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
