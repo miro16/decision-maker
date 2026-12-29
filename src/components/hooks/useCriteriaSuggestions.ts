@@ -1,4 +1,9 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import {
+  parseStoredSuggestions,
+  remainingSuggestionNames,
+  suggestionStorageKey,
+} from "@/lib/criteria-suggestion-selection";
 
 export type CriteriaSuggestionState = "idle" | "loading" | "ready" | "empty" | "error";
 
@@ -21,27 +26,76 @@ function stringList(value: unknown): string[] | null {
   return value;
 }
 
+function readStored(decisionId: string, existingNames: string[]): string[] {
+  return remainingSuggestionNames(
+    parseStoredSuggestions(sessionStorage.getItem(suggestionStorageKey(decisionId))),
+    existingNames,
+  );
+}
+
+function writeStored(decisionId: string, names: string[]) {
+  const key = suggestionStorageKey(decisionId);
+  if (names.length === 0) {
+    sessionStorage.removeItem(key);
+    return;
+  }
+  sessionStorage.setItem(key, JSON.stringify(names));
+}
+
+function unsubscribeFromStorage() {
+  return undefined;
+}
+
+function subscribeToStorage() {
+  return unsubscribeFromStorage;
+}
+
 /**
  * Request state for criteria suggestions. `request()` posts the current decision id.
  * A second call while loading is ignored. Preview props freeze the state for the state sink.
+ * Generated names stay in sessionStorage for this tab so a reload after adding one criterion
+ * can show the unused suggestions again.
  */
 export function useCriteriaSuggestions(
   decisionId: string,
   initialState?: CriteriaSuggestionState,
   initialSuggestions?: string[],
+  existingNames: string[] = [],
 ) {
-  const [state, setState] = useState<CriteriaSuggestionState>(initialState ?? "idle");
-  const [suggestions, setSuggestions] = useState<string[]>(initialState === "ready" ? (initialSuggestions ?? []) : []);
+  const storedJson = useSyncExternalStore(
+    subscribeToStorage,
+    () => (initialState !== undefined ? "[]" : JSON.stringify(readStored(decisionId, existingNames))),
+    () => "[]",
+  );
+  const restored = parseStoredSuggestions(storedJson);
+  const [liveState, setLiveState] = useState<CriteriaSuggestionState | null>(initialState ?? null);
+  const [liveSuggestions, setLiveSuggestions] = useState<string[] | null>(
+    initialState === "ready" ? (initialSuggestions ?? []) : null,
+  );
   const [errorMessage, setErrorMessage] = useState(initialState === "error" ? GENERIC_ERROR : "");
   const loadingRef = useRef(initialState === "loading");
+
+  const suggestions = liveSuggestions ?? restored;
+  const state = liveState ?? (restored.length > 0 ? "ready" : "idle");
+
+  const keepSuggestions = useCallback(
+    (names: string[]) => {
+      if (initialState !== undefined) return;
+      const remaining = remainingSuggestionNames(names, existingNames);
+      writeStored(decisionId, remaining);
+      setLiveSuggestions(remaining);
+      setLiveState(remaining.length === 0 ? "idle" : "ready");
+    },
+    [decisionId, existingNames, initialState],
+  );
 
   const request = useCallback(async () => {
     if (initialState !== undefined) return;
     if (loadingRef.current) return;
     loadingRef.current = true;
-    setState("loading");
+    setLiveState("loading");
     setErrorMessage("");
-    setSuggestions([]);
+    setLiveSuggestions([]);
 
     try {
       const body = new FormData();
@@ -55,7 +109,7 @@ export function useCriteriaSuggestions(
         // The body can echo provider text. Keep the log to the parse failure itself.
         // eslint-disable-next-line no-console
         console.error("criteria suggestions response was not JSON", error);
-        setState("error");
+        setLiveState("error");
         setErrorMessage(GENERIC_ERROR);
         return;
       }
@@ -63,31 +117,35 @@ export function useCriteriaSuggestions(
       if (response.ok) {
         const names = isRecord(payload) ? stringList(payload.suggestions) : null;
         if (names === null) {
-          setState("error");
+          setLiveState("error");
           setErrorMessage(GENERIC_ERROR);
           return;
         }
-        if (names.length === 0) {
-          setState("empty");
+        const remaining = remainingSuggestionNames(names, existingNames);
+        if (remaining.length === 0) {
+          writeStored(decisionId, []);
+          setLiveSuggestions([]);
+          setLiveState("empty");
           return;
         }
-        setSuggestions(names);
-        setState("ready");
+        writeStored(decisionId, remaining);
+        setLiveSuggestions(remaining);
+        setLiveState("ready");
         return;
       }
 
       const code = isRecord(payload) ? payload.error : undefined;
-      setState("error");
+      setLiveState("error");
       setErrorMessage(messageFor(code));
     } catch (error: unknown) {
       // eslint-disable-next-line no-console
       console.error("criteria suggestions request failed", error);
-      setState("error");
+      setLiveState("error");
       setErrorMessage(GENERIC_ERROR);
     } finally {
       loadingRef.current = false;
     }
-  }, [decisionId, initialState]);
+  }, [decisionId, existingNames, initialState]);
 
-  return { state, suggestions, errorMessage, request };
+  return { state, suggestions, errorMessage, request, keepSuggestions };
 }

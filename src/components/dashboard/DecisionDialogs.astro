@@ -213,7 +213,11 @@ const count = (n: number, singular: string, plural: string) => `${n} ${n === 1 ?
         </Card>
       ))}
       {suggestionsAvailable && criteria.length < 20 && decisionId !== null && (
-        <CriteriaSuggestions decisionId={decisionId} client:load />
+        <CriteriaSuggestions
+          decisionId={decisionId}
+          existingNames={criteria.map((criterion) => criterion.name)}
+          client:load
+        />
       )}
       {criteria.length < 20 && (
         <form method="POST" action="/api/criteria" class="space-y-2">

@@ -1,29 +1,105 @@
+import React, { useState } from "react";
 import { useCriteriaSuggestions, type CriteriaSuggestionState } from "@/components/hooks/useCriteriaSuggestions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { dashboardUrl } from "@/lib/dashboard-url";
+import { remainingSuggestionNames, selectedCriterionAdds } from "@/lib/criteria-suggestion-selection";
 import { cn } from "@/lib/utils";
 
 interface Props {
   decisionId: string;
+  /** Names already on the decision, so a restored list drops ones that were added. */
+  existingNames?: string[];
   /** State sink only: shows a state without a request. */
   initialState?: CriteriaSuggestionState;
   /** State sink only: names shown when `initialState` is `ready`. */
   initialSuggestions?: string[];
 }
 
-export function CriteriaSuggestions({ decisionId, initialState, initialSuggestions }: Props) {
-  const { state, suggestions, errorMessage, request } = useCriteriaSuggestions(
+const SAVE_ERROR = "Could not save the criterion";
+const REOPEN_KEY = "reopen-dialog";
+const CRITERIA_DIALOG_ID = "dialog-criteria";
+
+export function CriteriaSuggestions({ decisionId, existingNames = [], initialState, initialSuggestions }: Props) {
+  const { state, suggestions, errorMessage, request, keepSuggestions } = useCriteriaSuggestions(
     decisionId,
     initialState,
     initialSuggestions,
+    existingNames,
   );
+  const [selected, setSelected] = useState<string[]>([]);
+  const [weights, setWeights] = useState<Record<string, string>>({});
+  const [addError, setAddError] = useState("");
+  const [adding, setAdding] = useState(false);
   const loading = state === "loading";
+  const preview = initialState !== undefined;
+
+  function toggle(name: string, checked: boolean) {
+    setSelected((current) => (checked ? [...current, name] : current.filter((item) => item !== name)));
+  }
+
+  async function addSelected(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (preview || adding) return;
+
+    const parsed = selectedCriterionAdds(suggestions, selected, weights);
+    if (!parsed.ok) {
+      setAddError(parsed.message);
+      return;
+    }
+
+    setAdding(true);
+    setAddError("");
+    const added: string[] = [];
+
+    try {
+      for (const item of parsed.items) {
+        const body = new FormData();
+        body.set("decision_id", decisionId);
+        body.set("intent", "create");
+        body.set("name", item.name);
+        body.set("weight", String(item.weight));
+        const response = await fetch("/api/criteria", { method: "POST", body });
+        const landed = new URL(response.url);
+        const error = landed.searchParams.get("error");
+        if (error) {
+          keepSuggestions(remainingSuggestionNames(suggestions, [...existingNames, ...added]));
+          sessionStorage.setItem(REOPEN_KEY, CRITERIA_DIALOG_ID);
+          window.location.assign(dashboardUrl(decisionId, error));
+          return;
+        }
+        if (landed.pathname !== "/dashboard") {
+          // eslint-disable-next-line no-console
+          console.error("criteria create did not return to the dashboard", landed.pathname);
+          setAddError(SAVE_ERROR);
+          return;
+        }
+        added.push(item.name);
+      }
+
+      keepSuggestions(remainingSuggestionNames(suggestions, [...existingNames, ...added]));
+      sessionStorage.setItem(REOPEN_KEY, CRITERIA_DIALOG_ID);
+      window.location.assign(dashboardUrl(decisionId));
+    } catch (error: unknown) {
+      // eslint-disable-next-line no-console
+      console.error("criteria create from suggestions failed", error);
+      if (added.length > 0) {
+        keepSuggestions(remainingSuggestionNames(suggestions, [...existingNames, ...added]));
+        sessionStorage.setItem(REOPEN_KEY, CRITERIA_DIALOG_ID);
+        window.location.assign(dashboardUrl(decisionId, SAVE_ERROR));
+        return;
+      }
+      setAddError(SAVE_ERROR);
+    } finally {
+      setAdding(false);
+    }
+  }
 
   return (
     <div className="space-y-2">
-      <Button type="button" onClick={request} disabled={loading}>
+      <Button type="button" onClick={request} disabled={loading || adding}>
         Suggest criteria
       </Button>
       <p className="text-muted-foreground text-sm">
@@ -40,25 +116,57 @@ export function CriteriaSuggestions({ decisionId, initialState, initialSuggestio
           {errorMessage}
         </Alert>
       )}
-      {state === "ready" &&
-        suggestions.map((suggestion, index) => {
-          const weightId = `suggestion-weight-${index}`;
-          return (
-            <form key={`${suggestion}-${index}`} method="POST" action="/api/criteria" className={cn("space-y-2")}>
-              <input type="hidden" name="decision_id" value={decisionId} />
-              <input type="hidden" name="intent" value="create" />
-              <input type="hidden" name="name" value={suggestion} />
-              <p className="text-foreground text-sm font-medium">{suggestion}</p>
-              <Label htmlFor={weightId} className="text-muted-foreground flex-col items-stretch gap-1">
-                Weight
-                <Input id={weightId} type="number" name="weight" min={1} max={5} required className="text-foreground" />
-              </Label>
-              <Button type="submit" aria-label={`Add ${suggestion}`}>
-                Add
-              </Button>
-            </form>
-          );
-        })}
+      {addError && (
+        <Alert variant="destructive" className="border-destructive grid-cols-1">
+          {addError}
+        </Alert>
+      )}
+      {state === "ready" && (
+        <form onSubmit={addSelected} className={cn("space-y-3")}>
+          <p className="text-muted-foreground text-sm">
+            Select one or more names, set a weight, then add them together.
+          </p>
+          {suggestions.map((suggestion, index) => {
+            const weightId = `suggestion-weight-${index}`;
+            const checkboxId = `suggestion-select-${index}`;
+            const checked = selected.includes(suggestion);
+            return (
+              <div key={`${suggestion}-${index}`} className={cn("space-y-2")}>
+                <Label htmlFor={checkboxId} className="text-foreground flex-row items-center gap-2">
+                  <input
+                    id={checkboxId}
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(event) => {
+                      toggle(suggestion, event.target.checked);
+                    }}
+                    className="border-border accent-primary size-4 rounded-sm border"
+                  />
+                  {suggestion}
+                </Label>
+                <Label htmlFor={weightId} className="text-muted-foreground flex-col items-stretch gap-1">
+                  Weight
+                  <Input
+                    id={weightId}
+                    type="number"
+                    min={1}
+                    max={5}
+                    value={weights[suggestion] ?? ""}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setWeights((current) => ({ ...current, [suggestion]: value }));
+                    }}
+                    className="text-foreground"
+                  />
+                </Label>
+              </div>
+            );
+          })}
+          <Button type="submit" disabled={adding || selected.length === 0}>
+            Add selected
+          </Button>
+        </form>
+      )}
     </div>
   );
 }
