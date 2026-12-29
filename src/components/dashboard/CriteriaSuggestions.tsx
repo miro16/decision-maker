@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useCriteriaSuggestions, type CriteriaSuggestionState } from "@/components/hooks/useCriteriaSuggestions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dashboardUrl } from "@/lib/dashboard-url";
@@ -106,9 +107,22 @@ export function CriteriaSuggestions({ decisionId, existingNames = [], initialSta
         The decision title and the current criteria names are sent to an AI model provider.
       </p>
       {loading && (
-        <p className="text-muted-foreground text-sm" role="status">
-          Getting suggestions…
-        </p>
+        <div className="border-border bg-background space-y-3 rounded-lg border p-3" role="status">
+          <p className="text-muted-foreground flex items-center gap-2 text-sm">
+            <span className="border-muted-foreground/40 border-t-primary size-4 animate-spin rounded-full border-2 motion-reduce:animate-none" />
+            Getting suggestions…
+          </p>
+          <div className="space-y-2" aria-hidden="true">
+            <div className="border-border animate-pulse space-y-2 rounded-lg border p-3 motion-reduce:animate-none">
+              <div className="bg-muted h-4 w-1/2 rounded-md" />
+              <div className="bg-muted h-9 rounded-md" />
+            </div>
+            <div className="border-border animate-pulse space-y-2 rounded-lg border p-3 motion-reduce:animate-none">
+              <div className="bg-muted h-4 w-2/3 rounded-md" />
+              <div className="bg-muted h-9 rounded-md" />
+            </div>
+          </div>
+        </div>
       )}
       {state === "empty" && <p className="text-muted-foreground text-sm">No new suggestions</p>}
       {state === "error" && (
@@ -131,35 +145,43 @@ export function CriteriaSuggestions({ decisionId, existingNames = [], initialSta
             const checkboxId = `suggestion-select-${index}`;
             const checked = selected.includes(suggestion);
             return (
-              <div key={`${suggestion}-${index}`} className={cn("space-y-2")}>
-                <Label htmlFor={checkboxId} className="text-foreground flex-row items-center gap-2">
-                  <input
-                    id={checkboxId}
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(event) => {
-                      toggle(suggestion, event.target.checked);
-                    }}
-                    className="border-border accent-primary size-4 rounded-sm border"
-                  />
-                  {suggestion}
-                </Label>
-                <Label htmlFor={weightId} className="text-muted-foreground flex-col items-stretch gap-1">
-                  Weight
-                  <Input
-                    id={weightId}
-                    type="number"
-                    min={1}
-                    max={5}
-                    value={weights[suggestion] ?? ""}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setWeights((current) => ({ ...current, [suggestion]: value }));
-                    }}
-                    className="text-foreground"
-                  />
-                </Label>
-              </div>
+              <Card
+                key={`${suggestion}-${index}`}
+                className={cn(
+                  "border-border bg-background gap-0 rounded-lg py-3 shadow-none",
+                  checked && "border-primary shadow-glow",
+                )}
+              >
+                <CardContent className="space-y-2 px-3">
+                  <Label htmlFor={checkboxId} className="text-foreground flex-row items-center gap-2">
+                    <input
+                      id={checkboxId}
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(event) => {
+                        toggle(suggestion, event.target.checked);
+                      }}
+                      className="border-border accent-primary size-4 rounded-sm border"
+                    />
+                    {suggestion}
+                  </Label>
+                  <Label htmlFor={weightId} className="text-muted-foreground flex-col items-stretch gap-1">
+                    Weight
+                    <Input
+                      id={weightId}
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={weights[suggestion] ?? ""}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setWeights((current) => ({ ...current, [suggestion]: value }));
+                      }}
+                      className="text-foreground"
+                    />
+                  </Label>
+                </CardContent>
+              </Card>
             );
           })}
           <Button type="submit" disabled={adding || selected.length === 0}>

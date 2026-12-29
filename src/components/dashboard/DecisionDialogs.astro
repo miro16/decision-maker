@@ -107,12 +107,12 @@ const count = (n: number, singular: string, plural: string) => `${n} ${n === 1 ?
 
 {decisionTitle !== null && (
   <Modal id="dialog-options" title="Manage options" keepOpen={true} preview={preview}>
-    <div class="space-y-3">
+    <div class="space-y-4">
       {options.length === 0 && <p class="text-sm text-muted-foreground">No options yet.</p>}
       {options.map((option) => (
-        <Card className="gap-0 rounded-lg py-3 shadow-none">
+        <Card className="gap-0 rounded-lg border-border bg-background py-3 shadow-none">
           <CardContent className="px-3">
-            <div class="space-y-2">
+            <div class="space-y-3">
               <p class="text-sm font-medium text-foreground">{option.name}</p>
               <form method="POST" action="/api/options" class="space-y-2">
                 <input type="hidden" name="decision_id" value={decisionId} />
@@ -146,27 +146,31 @@ const count = (n: number, singular: string, plural: string) => `${n} ${n === 1 ?
         </Card>
       ))}
       {options.length < 20 && (
-        <form method="POST" action="/api/options" class="space-y-2">
-          <input type="hidden" name="decision_id" value={decisionId} />
-          <input type="hidden" name="intent" value="create" />
-          <Label className="flex-col items-stretch gap-1 text-muted-foreground">
-            Option
-            <Input type="text" name="name" maxLength={200} className="text-foreground" />
-          </Label>
-          <Button type="submit">Add option</Button>
-        </form>
+        <Card className="gap-0 rounded-lg border-dashed border-border bg-background py-3 shadow-none">
+          <CardContent className="px-3">
+            <form method="POST" action="/api/options" class="space-y-2">
+              <input type="hidden" name="decision_id" value={decisionId} />
+              <input type="hidden" name="intent" value="create" />
+              <Label className="flex-col items-stretch gap-1 text-muted-foreground">
+                Option
+                <Input type="text" name="name" maxLength={200} className="text-foreground" />
+              </Label>
+              <Button type="submit">Add option</Button>
+            </form>
+          </CardContent>
+        </Card>
       )}
     </div>
   </Modal>
 )}
 {decisionTitle !== null && (
   <Modal id="dialog-criteria" title="Manage criteria" keepOpen={true} preview={preview}>
-    <div class="space-y-3">
+    <div class="space-y-4">
       {criteria.length === 0 && <p class="text-sm text-muted-foreground">No criteria yet.</p>}
       {criteria.map((criterion) => (
-        <Card className="gap-0 rounded-lg py-3 shadow-none">
+        <Card className="gap-0 rounded-lg border-border bg-background py-3 shadow-none">
           <CardContent className="px-3">
-            <div class="space-y-2">
+            <div class="space-y-3">
               <p class="text-sm font-medium text-foreground">
                 {criterion.name} ({criterion.weight})
               </p>
@@ -220,19 +224,23 @@ const count = (n: number, singular: string, plural: string) => `${n} ${n === 1 ?
         />
       )}
       {criteria.length < 20 && (
-        <form method="POST" action="/api/criteria" class="space-y-2">
-          <input type="hidden" name="decision_id" value={decisionId} />
-          <input type="hidden" name="intent" value="create" />
-          <Label className="flex-col items-stretch gap-1 text-muted-foreground">
-            Criterion
-            <Input type="text" name="name" maxLength={200} className="text-foreground" />
-          </Label>
-          <Label className="flex-col items-stretch gap-1 text-muted-foreground">
-            Weight
-            <Input type="number" name="weight" min={1} max={5} className="text-foreground" />
-          </Label>
-          <Button type="submit">Add criterion</Button>
-        </form>
+        <Card className="gap-0 rounded-lg border-dashed border-border bg-background py-3 shadow-none">
+          <CardContent className="px-3">
+            <form method="POST" action="/api/criteria" class="space-y-2">
+              <input type="hidden" name="decision_id" value={decisionId} />
+              <input type="hidden" name="intent" value="create" />
+              <Label className="flex-col items-stretch gap-1 text-muted-foreground">
+                Criterion
+                <Input type="text" name="name" maxLength={200} className="text-foreground" />
+              </Label>
+              <Label className="flex-col items-stretch gap-1 text-muted-foreground">
+                Weight
+                <Input type="number" name="weight" min={1} max={5} className="text-foreground" />
+              </Label>
+              <Button type="submit">Add criterion</Button>
+            </form>
+          </CardContent>
+        </Card>
       )}
     </div>
   </Modal>

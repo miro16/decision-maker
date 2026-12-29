@@ -377,8 +377,8 @@ const wheelRanking = wheelOptions.map((wheelOption) => ({
     <section class="space-y-3">
       <h2 class="text-lg font-semibold text-foreground">Loading</h2>
       <p class="text-sm text-muted-foreground">
-        Suggestions loading: the button is disabled and a short status line is visible. The dashboard HTML itself is
-        rendered after the server read.
+        Suggestions loading: the button is disabled, a spinner turns, and placeholder cards pulse. The dashboard HTML
+        itself is rendered after the server read.
       </p>
       <CriteriaSuggestions decisionId="decision-1" initialState="loading" client:load />
     </section>
