@@ -11,6 +11,7 @@ const files = [
   "src/components/ui/Modal.astro",
   "src/components/dashboard/DecisionTiles.astro",
   "src/components/dashboard/DecisionDialogs.astro",
+  "src/components/dashboard/CriteriaSuggestions.tsx",
 ];
 
 const literal =

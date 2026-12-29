@@ -1,4 +1,5 @@
 ---
+import { LLM_MODEL } from "astro:env/server";
 import { z } from "zod";
 import DecisionDashboard from "@/components/dashboard/DecisionDashboard.astro";
 import Layout from "@/layouts/Layout.astro";
@@ -26,6 +27,7 @@ let scores: { option_id: string; criterion_id: string; value: number }[] = [];
 let ranking: (RankedOption & { name: string })[] | null = null;
 let tieCandidates: { id: string; name: string }[] = [];
 let tieTotal: number | null = null;
+const suggestionsAvailable = typeof LLM_MODEL === "string" && LLM_MODEL.trim().length > 0;
 
 if (supabase && user) {
   const decisionsResult = await supabase
@@ -139,5 +141,6 @@ if (supabase && user) {
     ranking={ranking}
     tieCandidates={tieCandidates}
     tieTotal={tieTotal}
+    suggestionsAvailable={suggestionsAvailable}
   />
 </Layout>

@@ -240,11 +240,11 @@ None. No table, column, or policy changes, so there is nothing to apply to hoste
 
 #### Automated
 
-- [ ] 2.1 `npm run lint` passes
-- [ ] 2.2 `npx astro check` passes
-- [ ] 2.3 `npm run build` passes
-- [ ] 2.4 `node scripts/scan-dashboard-literals.mjs` reports `total: 0` with the new file in its list
-- [ ] 2.5 `npm run smoke` still passes (the dashboard renders for an unconfigured deployment without the island)
+- [x] 2.1 `npm run lint` passes
+- [x] 2.2 `npx astro check` passes
+- [x] 2.3 `npm run build` passes
+- [x] 2.4 `node scripts/scan-dashboard-literals.mjs` reports `total: 0` with the new file in its list
+- [x] 2.5 `npm run smoke` still passes (the dashboard renders for an unconfigured deployment without the island)
 
 #### Manual
 

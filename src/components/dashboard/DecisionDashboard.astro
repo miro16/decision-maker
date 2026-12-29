@@ -55,6 +55,7 @@ interface Props {
   tieWinnerId?: string;
   /** State sink only: renders every dialog open and inline. */
   previewDialogs?: boolean;
+  suggestionsAvailable?: boolean;
 }
 
 const {
@@ -74,6 +75,7 @@ const {
   tieTotal = null,
   tieWinnerId,
   previewDialogs = false,
+  suggestionsAvailable = false,
 } = Astro.props;
 
 const canScore = options.length > 0 && criteria.length > 0;
@@ -160,6 +162,7 @@ const count = (n: number, singular: string, plural: string) => `${n} ${n === 1 ?
             options={options}
             criteria={criteria}
             preview={previewDialogs}
+            suggestionsAvailable={suggestionsAvailable}
           />
         </div>
       )}

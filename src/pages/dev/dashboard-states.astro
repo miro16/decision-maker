@@ -1,4 +1,5 @@
 ---
+import { CriteriaSuggestions } from "@/components/dashboard/CriteriaSuggestions";
 import DecisionDashboard from "@/components/dashboard/DecisionDashboard.astro";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -376,8 +377,33 @@ const wheelRanking = wheelOptions.map((wheelOption) => ({
     <section class="space-y-3">
       <h2 class="text-lg font-semibold text-foreground">Loading</h2>
       <p class="text-sm text-muted-foreground">
-        N/A. The dashboard HTML is rendered after the server read. There is no client loading interval.
+        Suggestions loading: the button is disabled and a short status line is visible. The dashboard HTML itself is
+        rendered after the server read.
       </p>
+      <CriteriaSuggestions decisionId="decision-1" initialState="loading" client:load />
+    </section>
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-foreground">Suggestions ready</h2>
+      <p class="text-sm text-muted-foreground">
+        Each name is a form with a weight the owner chooses. The weight field has no default value.
+      </p>
+      <CriteriaSuggestions
+        decisionId="decision-1"
+        initialState="ready"
+        initialSuggestions={["Mileage", "Running costs"]}
+        client:load
+      />
+    </section>
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-foreground">Suggestions empty</h2>
+      <CriteriaSuggestions decisionId="decision-1" initialState="empty" client:load />
+    </section>
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-foreground">Suggestions error</h2>
+      <p class="text-sm text-muted-foreground">
+        The error stays under the button. The rest of the dashboard is unchanged.
+      </p>
+      <CriteriaSuggestions decisionId="decision-1" initialState="error" client:load />
     </section>
     <section class="space-y-3">
       <h2 class="text-lg font-semibold text-foreground">Logged out</h2>

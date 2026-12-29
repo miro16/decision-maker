@@ -3,7 +3,7 @@ change_id: ai-criteria-suggestions
 title: User can get model-suggested criteria and add chosen ones
 status: implementing
 created: 2026-11-16
-updated: 2026-12-15
+updated: 2026-12-29
 archived_at: null
 ---
 

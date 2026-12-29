@@ -1,4 +1,5 @@
 ---
+import { CriteriaSuggestions } from "@/components/dashboard/CriteriaSuggestions";
 import { Card, CardContent } from "@/components/ui/card";
 import Modal from "@/components/ui/Modal.astro";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -27,6 +28,7 @@ interface Props {
   options: OptionRow[];
   criteria: CriterionRow[];
   preview?: boolean;
+  suggestionsAvailable?: boolean;
 }
 
 const {
@@ -39,6 +41,7 @@ const {
   options,
   criteria,
   preview = false,
+  suggestionsAvailable = false,
 } = Astro.props;
 
 const count = (n: number, singular: string, plural: string) => `${n} ${n === 1 ? singular : plural}`;
@@ -209,6 +212,9 @@ const count = (n: number, singular: string, plural: string) => `${n} ${n === 1 ?
           </CardContent>
         </Card>
       ))}
+      {suggestionsAvailable && criteria.length < 20 && decisionId !== null && (
+        <CriteriaSuggestions decisionId={decisionId} client:load />
+      )}
       {criteria.length < 20 && (
         <form method="POST" action="/api/criteria" class="space-y-2">
           <input type="hidden" name="decision_id" value={decisionId} />
