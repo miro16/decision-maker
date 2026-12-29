@@ -198,6 +198,35 @@ function saveScores(optionKey, price, battery, cookieJar = ownerJar) {
   };
 }
 
+// CI has no model id, so 503 not_configured is the usual path. A configured model may return names.
+function suggestionsLookNew(body) {
+  let parsed;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return false;
+  }
+  if (typeof parsed !== "object" || parsed === null) return false;
+  const suggestions = parsed.suggestions;
+  if (!Array.isArray(suggestions) || suggestions.length > 8) return false;
+  const blocked = new Set(["price", "battery"]);
+  return suggestions.every((name) => typeof name === "string" && !blocked.has(name.trim().toLowerCase()));
+}
+
+async function ownerCriteriaSuggestions() {
+  const response = await request("/api/criteria-suggestions", {
+    method: "POST",
+    form: { decision_id: decisionId },
+  });
+  if (response.status === 503 && response.body.includes("not_configured")) {
+    return { status: 200, location: "", body: "suggestions-guard-ok" };
+  }
+  if (response.status === 200 && suggestionsLookNew(response.body)) {
+    return { status: 200, location: "", body: "suggestions-guard-ok" };
+  }
+  return response;
+}
+
 function locationMatches(actual, expected) {
   if (expected.location === undefined) return true;
   if (expected.exactLocation) return actual.location === expected.location;
@@ -222,6 +251,11 @@ function bodyMatches(actual, expected) {
 const steps = [
   ["home renders", () => request("/"), { status: 200 }],
   ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  [
+    "anonymous criteria suggestions are unauthorized",
+    () => request("/api/criteria-suggestions", { method: "POST", form: {}, cookieJar: new Map() }),
+    { status: 401, bodyIncludes: ["unauthorized"] },
+  ],
   [
     "signup creates account",
     () => request("/api/auth/signup", { method: "POST", form: { email, password } }),
@@ -293,6 +327,11 @@ const steps = [
     { status: 200, bodyIncludes: ["MacBook", "Price (3)", "Battery (1)"], bodyOrder: [["Price (3)", "Battery (1)"]] },
   ],
   [
+    "owner criteria suggestions exclude Price and Battery or are not configured",
+    ownerCriteriaSuggestions,
+    { status: 200, bodyIncludes: ["suggestions-guard-ok"] },
+  ],
+  [
     "second account signs up",
     () => request("/api/auth/signup", { method: "POST", form: { email: otherEmail, password }, cookieJar: otherJar }),
     { status: 302, location: "/auth/confirm-email" },
@@ -301,6 +340,16 @@ const steps = [
     "second account signs in",
     () => request("/api/auth/signin", { method: "POST", form: { email: otherEmail, password }, cookieJar: otherJar }),
     { status: 302, location: "/" },
+  ],
+  [
+    "second account cannot get suggestions for the owner's decision",
+    () =>
+      request("/api/criteria-suggestions", {
+        method: "POST",
+        form: { decision_id: decisionId },
+        cookieJar: otherJar,
+      }),
+    { status: 409, bodyIncludes: ["no_decision"] },
   ],
   [
     "second account does not see Which laptop?",

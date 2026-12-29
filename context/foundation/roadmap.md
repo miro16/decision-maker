@@ -3,7 +3,7 @@ project: Decision Maker
 version: 1
 status: draft
 created: 2026-10-11
-updated: 2026-11-17
+updated: 2026-12-15
 prd_version: 1
 main_goal: speed
 top_blocker: capacity
@@ -44,7 +44,7 @@ Przy wyborze z kilkoma opcjami i kryteriami o różnej wadze nie widać spójneg
 | S-01  | first-private-decision        | utworzyć jedną prywatną decyzję po zalogowaniu            | istniejące konto i sesja z Baseline | FR-001, FR-002, FR-003, FR-008 | ready    |
 | S-02  | options-and-weighted-criteria | dodać opcje i kryteria z wagami do tej decyzji            | S-01          | FR-004, FR-005, FR-008           | in-progress |
 | S-03  | weighted-ranking              | ocenić opcje i zobaczyć ranking z wyniku ważonego         | S-02          | US-01, FR-006, FR-007, FR-008    | in-progress |
-| S-04  | ai-criteria-suggestions       | poprosić model o sugestie kryteriów i dodać wybrane       | S-02          | US-02, FR-011                    | planning |
+| S-04  | ai-criteria-suggestions       | poprosić model o sugestie kryteriów i dodać wybrane       | S-02          | US-02, FR-011                    | in-progress |
 | S-05  | tie-breaker-wheel             | rozstrzygnąć remis na pierwszym miejscu kołem fortuny     | S-03          | US-03, FR-012                    | done |
 | S-06  | multiple-decisions            | mieć kilka własnych decyzji, nazwać je i usunąć           | S-03          | FR-009, FR-003                   | in-progress |
 | S-07  | futuristic-dashboard-ui       | widzieć dashboard w futurystycznym, ciemnym motywie neonowym | S-06       | (UI, bez nowego FR)              | in-progress |
@@ -121,7 +121,7 @@ Brak osobnych fundamentów. Konto i hosting są w Baseline. Izolacja kont oraz z
   - Limit użycia na konto i twardy limit wydatków u dostawcy? — Owner: user. Block: no.
   - Czy do modelu wysyłać też nazwy opcji, czy tylko tytuł i nazwy kryteriów? — Owner: user. Block: no.
 - **Risk:** to nice-to-have z kosztem i danymi poza aplikacją; sekwencja po `S-03` i `S-05` (użytkownik odsunął wybór dostawcy modelu na później), żeby nie opóźnić gwiazdy przewodniej. Gdy zabraknie czasu przed 2026-12-06, przenieś `S-04` do Parked zamiast skracać `S-03`. Awaria modelu nie może psuć reszty decyzji.
-- **Status:** planning
+- **Status:** in-progress
 
 ### S-05: Koło fortuny przy remisie
 

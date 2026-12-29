@@ -1,4 +1,5 @@
 // @ts-check
+import { env as nodeEnv } from "node:process";
 import { defineConfig, envField } from "astro/config";
 
 import react from "@astrojs/react";
@@ -13,11 +14,14 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
   },
-  adapter: cloudflare(),
+  adapter: cloudflare({
+    remoteBindings: nodeEnv.CLOUDFLARE_REMOTE_BINDINGS === "true",
+  }),
   env: {
     schema: {
       SUPABASE_URL: envField.string({ context: "server", access: "secret", optional: true }),
       SUPABASE_KEY: envField.string({ context: "server", access: "secret", optional: true }),
+      LLM_MODEL: envField.string({ context: "server", access: "secret", optional: true }),
     },
   },
 });

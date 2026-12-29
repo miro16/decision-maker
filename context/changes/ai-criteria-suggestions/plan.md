@@ -173,7 +173,7 @@ The owner presses "Suggest criteria", sees names, adds one with a weight, and se
 
 Carried from `context/foundation/prd.md` (Open Questions 7–10). This plan does not answer them.
 
-1. **Provider and model.** External HTTP API with a Worker secret, or a Cloudflare-hosted model through a binding? Cost, data retention, and answer quality in Polish decide. Owner: user. Blocks Phase 1 implementation.
+1. **Provider and model.** Resolved 2026-12-15: Cloudflare Workers AI, model `@cf/zai-org/glm-4.7-flash`, binding `AI` in `wrangler.jsonc`. No API key. The model is on the Workers Free neuron allocation and is marked zero data retention. `LLM_MODEL` is an optional server value; when it is unset the route returns `not_configured` and does not call the binding, so CI smoke makes no provider call. A human sets the id only in local `.dev.vars` and in production.
 2. **Rate limit and spend cap.** How many suggestion requests per account and per hour, and what hard monthly limit at the provider? Owner: user. Does not block local work; should be answered before production.
 3. **Data sent.** This plan sends the title and existing criteria names. Should option names be added for better suggestions? Owner: user. Does not block.
 4. **Language.** This plan asks for the language of the title. Confirm against the chosen model. Owner: user. Does not block.
@@ -224,10 +224,10 @@ None. No table, column, or policy changes, so there is nothing to apply to hoste
 
 #### Automated
 
-- [ ] 1.1 `npm run lint` passes
-- [ ] 1.2 `npx astro check` passes
-- [ ] 1.3 `npm run build` passes without the model key set
-- [ ] 1.4 `npm run smoke` passes, including 401 for an anonymous caller, 409 `no_decision` for the second account, and 503 `not_configured` (or a valid 200) for the owner
+- [x] 1.1 `npm run lint` passes
+- [x] 1.2 `npx astro check` passes
+- [x] 1.3 `npm run build` passes without the model key set
+- [x] 1.4 `npm run smoke` passes, including 401 for an anonymous caller, 409 `no_decision` for the second account, and 503 `not_configured` (or a valid 200) for the owner
 
 #### Manual
 
